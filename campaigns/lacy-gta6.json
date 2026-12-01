@@ -1,0 +1,38 @@
+{
+  "name": "Lacy Gta6",
+  "channel_ids": [
+    "twitch:lacy"
+  ],
+  "channel_name": "Lacy",
+  "footage_from": "2026-11-18T00:00:00+05:30",
+  "footage_to": null,
+  "required_hashtags": [
+    "#LACY"
+  ],
+  "blocked_caption_words": [],
+  "caption_line": "Lacy stream clip",
+  "english_only": true,
+  "clip_seconds": 40,
+  "layout": {
+    "layout": "auto",
+    "facecam": {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.254,
+      "h": 0.253
+    },
+    "gameplay": {
+      "x": 0.292,
+      "y": 0.05,
+      "w": 0.415,
+      "h": 0.9
+    },
+    "split_top_height": 604
+  },
+  "reminders": [
+    "Lacy is the main focus the whole clip",
+    "Nothing misleading or out of context"
+  ],
+  "rules_text": "Content must be sourced from any stream, video or clip featuring Lacy during his GTA marathon, beginning November 18th, 2026.\nSubmitted videos must feature Lacy as the primary focus of the video.\nVideos can only be posted on TikTok, Instagram Reels, YouTube Shorts, and X.\nAudience must be at least 50% native English-speaking countries (USA, CA, AU, UK, NZ).\nAccounts usual audience may not be in a vastly different niche. (e.g posting LACY clips on a bird watching profile may make your video subject to rejection).\nYour caption/text overlay must mention LACY's name\nYour captions must use the hashtag: #LACY\nOnly Approved videos count, must meet TOTAL VIEW REQUIREMENT to participate in the Revenue share\nLearn how pool campaigns work: https://docs.google.com/document/d/1E6aKQtlztz8aHXfP8B0ohk91ZBcok0DsQz5GLCE9mwM/edit?usp=sharing",
+  "created_from": "telegram wizard"
+}

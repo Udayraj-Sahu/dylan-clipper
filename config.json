@@ -1,0 +1,28 @@
+{
+  "layout": "auto",
+  "facecam": {
+    "x": 0.688,
+    "y": 0.153,
+    "w": 0.308,
+    "h": 0.297
+  },
+  "gameplay": {
+    "x": 0.27,
+    "y": 0.08,
+    "w": 0.41,
+    "h": 0.9
+  },
+  "split_top_height": 608,
+  "clip_seconds": 40,
+  "seconds_before_peak": 27,
+  "chat_lag_seconds": 6,
+  "whisper_model": "small",
+  "subtitles": {
+    "font": "Arial",
+    "size": 78,
+    "outline": 6,
+    "max_words": 3,
+    "uppercase": true
+  },
+  "caption_line": "Dylan Page's GTA 6 marathon"
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Bendadon Gta 6",
+  "channel_ids": [
+    "twitch:bendadonnn"
+  ],
+  "channel_name": "bendadonnn",
+  "footage_from": null,
+  "footage_to": null,
+  "required_hashtags": [],
+  "blocked_caption_words": [],
+  "caption_line": "bendadonnn stream clip",
+  "english_only": true,
+  "clip_seconds": 40,
+  "layout": {
+    "layout": "auto",
+    "facecam": {
+      "x": 0.0,
+      "y": 0.0,
+      "w": 0.272,
+      "h": 0.27
+    },
+    "gameplay": {
+      "x": 0.293,
+      "y": 0.05,
+      "w": 0.415,
+      "h": 0.9
+    },
+    "split_top_height": 602
+  },
+  "reminders": [
+    "bendadonnn is the main focus the whole clip",
+    "Nothing misleading or out of context"
+  ],
+  "rules_text": "Positive reaction to the device / experience - genuine first-hit and in-session reactions\n\nHigh first reacts to GTA - natural wonder at the game, in-the-moment energy\n\nReaction to the jars - smelling the hash, first impressions\n\nClouds (Big Hits)\n\nImpressed - moments where Ben (or chat) is visibly hyped\n\nLearning from the Hash Butler - tips, education, lore, back-and-forth banter\n\nW Sponsor - any shoutout or positive energy toward Puffco a W\n\nGTA X Puffco Crossover\n\nWhat Doesn't Qualify\n\nNegative experience - complaints, bad hits (low vapor), frustration with the device\n\nL Sponsor - anything framing the sponsorship or brand negatively\n\nAnything HIGHLY offensive\n\nOff-stream - anything not from Ben's Puffco GTA stream\n\nOld posts - anything posted before the campaign went live\n\nNo Puffco - no device, jar or shoutout anywhere in the clip\n\nGambling - Ben on slots or blackjack (TikTok strikes accounts for it)\n\nBotted views",
+  "created_from": "telegram wizard"
+}

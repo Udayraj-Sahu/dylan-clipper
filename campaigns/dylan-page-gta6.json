@@ -1,0 +1,27 @@
+{
+  "name": "Dylan Page GTA 6",
+  "channel_ids": ["UCzPpbeK8ANcNKg5aoMB0miw"],
+  "channel_name": "Dylan Page",
+
+  "footage_from": "2026-11-19T00:00:00+05:30",
+  "footage_to": null,
+
+  "required_hashtags": ["#DylanPage"],
+  "blocked_caption_words": ["gta 5", "gta v", "gta5", "gtav", "gta 4", "gta iv", "gta online"],
+  "caption_line": "Dylan Page's GTA 6 marathon",
+  "english_only": true,
+
+  "clip_seconds": 40,
+  "layout": {
+    "facecam":  { "x": 0.688, "y": 0.153, "w": 0.308, "h": 0.297 },
+    "gameplay": { "x": 0.27,  "y": 0.08,  "w": 0.41,  "h": 0.90 },
+    "split_top_height": 608
+  },
+
+  "reminders": [
+    "Dylan is the main focus the whole clip (not only in the intro)",
+    "Nothing misleading or out of context"
+  ],
+
+  "rules_text": "Only TikTok, Instagram Reels, X and YouTube Shorts. Footage from Dylan Page's GTA 6 marathon starting November 19, 2026. 9:16 vertical. Dylan must be the main focus throughout. Include #DylanPage. Account must fit (gaming/streamer/entertainment). No misleading edits or false claims. No added watermarks. Thumbnails and captions must reflect the clip; never reuse a thumbnail. English captions and subtitles. Only your own edits. No collab posts. No botting. No AI footage, voices or fabricated reactions; automatic subtitles allowed."
+}
