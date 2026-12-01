@@ -24,7 +24,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -q "yt-dlp[default]" && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: |
+          pip install -q "yt-dlp[default]"
+          sudo apt-get update -qq && sudo apt-get install -y -qq --fix-missing ffmpeg > /dev/null
       - name: Cookies (only if the YT_COOKIES secret is set)
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
