@@ -1,5 +1,5 @@
 {
- "offset": 54668087,
+ "offset": 54668104,
  "reels": {
   "16": {
    "folder": "akHGlswhaYI_0",
@@ -298,7 +298,21 @@
    "clip": 2
   }
  },
- "progress": {},
+ "progress": {
+  "uPUjLZDiwIg": {
+   "url": "https://youtu.be/uPUjLZDiwIg?si=75Yim_Tn-2qLmh7u",
+   "title": "Loose Emotions EP 22| Stand Up Comedy | ft. @gauravgupta6685 @ComicKaustubhAgarwal & Vidit Sharma",
+   "per_hour": 2,
+   "campaign": "vidit-comdey",
+   "hours": [
+    [
+     0.0,
+     2560.0
+    ]
+   ],
+   "done": []
+  }
+ },
  "autopost": {
   "on": true,
   "queue": []

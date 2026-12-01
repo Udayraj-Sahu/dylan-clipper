@@ -1,0 +1,23 @@
+{
+  "name": "Vidit comdey",
+  "channel_ids": [
+    "UCai38RWi7uTuT3oJuSMFufw"
+  ],
+  "channel_name": "Vidit Sharma",
+  "footage_from": null,
+  "footage_to": null,
+  "required_hashtags": [],
+  "blocked_caption_words": [],
+  "caption_line": "Vidit Sharma stream clip",
+  "english_only": true,
+  "clip_seconds": 40,
+  "layout": {
+    "layout": "fit"
+  },
+  "reminders": [
+    "Vidit Sharma is the main focus the whole clip",
+    "Nothing misleading or out of context"
+  ],
+  "rules_text": "Use all hashtags that made viral real",
+  "created_from": "telegram wizard"
+}
