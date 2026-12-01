@@ -172,10 +172,18 @@
   "335": {
    "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_0_1201-144720",
    "clip": 2
+  },
+  "340": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
+  },
+  "341": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 2
   }
  },
- "last_folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_0_1201-144720",
- "seq": 38,
+ "last_folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+ "seq": 40,
  "btn": {
   "1": {
    "folder": "akHGlswhaYI_0",
@@ -327,6 +335,14 @@
   },
   "38": {
    "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_0_1201-144720",
+   "clip": 2
+  },
+  "39": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
+  },
+  "40": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
    "clip": 2
   }
  },
