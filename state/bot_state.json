@@ -1,5 +1,5 @@
 {
- "offset": 54668082,
+ "offset": 54668083,
  "reels": {
   "16": {
    "folder": "akHGlswhaYI_0",
@@ -426,5 +426,6 @@
   "on": true,
   "queue": []
  },
- "off": false
+ "off": false,
+ "paused": true
 }
