@@ -31,7 +31,9 @@ for _s in (sys.stdout, sys.stderr):  # Windows console: don't crash on emoji in 
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-STATE = ROOT / "work" / "bot_state.json"
+STATE = ROOT / "state" / "bot_state.json"     # committed to the repo on GitHub, so it survives restarts
+sys.path.insert(0, str(ROOT))
+import store  # noqa: E402
 DEFAULT_TOP = 3
 
 URL_RE = re.compile(r"https?://\S*(youtube\.com|youtu\.be|twitch\.tv)\S*", re.I)
@@ -99,11 +101,14 @@ COMMANDS = [
     ("campaigns", "Your campaigns and their rules"),
     ("newcampaign", "Add a new campaign"),
     ("resume", "Continue a stopped stream"),
+    ("autopost", "Auto-post status, queue, on/off"),
     ("help", "All commands"),
 ]
 BTN_STATUS, BTN_CANCEL, BTN_HOWTO, BTN_HELP = "📊 Status", "🛑 Cancel", "🔗 How to clip", "❓ Help"
 BTN_CAMPAIGNS, BTN_NEWCAMP, BTN_RESUME = "🎯 Campaigns", "➕ New campaign", "▶️ Resume"
-KEYBOARD = {"keyboard": [[BTN_STATUS, BTN_CANCEL, BTN_RESUME], [BTN_CAMPAIGNS, BTN_NEWCAMP], [BTN_HOWTO, BTN_HELP]],
+BTN_AUTOPOST = "🤖 Auto-post"
+KEYBOARD = {"keyboard": [[BTN_STATUS, BTN_CANCEL, BTN_RESUME], [BTN_AUTOPOST, BTN_CAMPAIGNS, BTN_NEWCAMP],
+                         [BTN_HOWTO, BTN_HELP]],
             "resize_keyboard": True, "is_persistent": True,
             "input_field_placeholder": "Paste a YouTube link..."}
 HOWTO = ("🔗 How to make reels\n\n"
@@ -154,7 +159,11 @@ def load_state() -> dict:
     try:
         return json.loads(STATE.read_text(encoding="utf-8"))
     except Exception:
-        return {"offset": 0, "reels": {}, "last_folder": None}
+        old = ROOT / "work" / "bot_state.json"       # where it lived before state/ existed
+        try:
+            return json.loads(old.read_text(encoding="utf-8"))
+        except Exception:
+            return {"offset": 0, "reels": {}, "last_folder": None}
 
 
 def save_state(st: dict) -> None:
@@ -194,7 +203,8 @@ def run_clipper(url: str, start: str | None, end: str | None, top: int, st: Stat
         cmd += ["--end", end]
     log("run: " + " ".join(cmd[2:]))
     proc = subprocess.Popen(cmd, cwd=ROOT, env=CHILD_ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace",
+                            start_new_session=(os.name != "nt"))   # Linux: own process group, so /cancel kills all
     job["proc"] = proc
     lines, folder = [], None
     for raw in proc.stdout:
@@ -250,8 +260,10 @@ def send_reels(folder: Path, label: str) -> int:
     for i, c in enumerate(manifest, 1):
         cap = (f"🎯 {campaign_name(folder)}\n"
                f"🎬 {label} · Reel {i} · {fmt_time(c['start'])}–{fmt_time(c['end'])}\n"
-               f"{score_label(c.get('score', 0))}\n\n"
-               f"Caption:\n{suggested_caption(str(folder), i)}\n\n"
+               f"{score_label(c.get('score', 0))}\n"
+               + ("🤖 Queued for auto-post (tap 📤 Post to post it now instead)\n" if autopost_ok(c) and ap_state()["on"]
+                  else "") +
+               f"\nCaption:\n{suggested_caption(str(folder), i)}\n\n"
                f"Tap 📤 Post, or reply with #hashtags / your caption | #hashtags")
         key = new_button_key(str(folder), i)
         with open(folder / c["video"], "rb") as v, open(folder / c["thumb"], "rb") as th:
@@ -263,7 +275,122 @@ def send_reels(folder: Path, label: str) -> int:
         else:
             send(f"⚠️ Couldn't send {label} reel {i} - it's in {folder}")
     save_state(state)
+    # keep the batch beyond this run (GitHub restarts every ~6 h): small files in state/, videos in the release
+    store.save_meta(str(folder))
+    for i, c in enumerate(manifest, 1):
+        if store.enabled():
+            store.put_video(str(folder), i)
+        if autopost_ok(c):
+            queue_autopost(str(folder), i, c.get("score", 0))
+    store.persist(f"New reels: {folder.name}")
     return len(manifest)
+
+
+def kill_tree(proc) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        import signal
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except Exception:
+            proc.kill()
+
+
+# --------------------------------------------------------------------------- auto-post
+def ap_cfg() -> dict:
+    try:
+        cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8")).get("autopost", {})
+    except Exception:
+        cfg = {}
+    return {"enabled": True, "min_score": 4.0, "facecam_only": True, "per_day": 4, "gap_hours": 3,
+            "max_age_hours": 48, **cfg}
+
+
+def autopost_ok(clip: dict) -> bool:
+    cfg = ap_cfg()
+    if clip.get("score", 0) < cfg["min_score"]:
+        return False
+    return not cfg["facecam_only"] or clip.get("layout") in ("split", "facecam")
+
+
+def ap_state() -> dict:
+    return state.setdefault("autopost", {"on": ap_cfg()["enabled"], "queue": []})
+
+
+def queue_autopost(folder: str, clip: int, score: float) -> None:
+    q = ap_state()["queue"]
+    name = Path(folder).name
+    if not any(x["folder"] == name and x["clip"] == clip for x in q):
+        q.append({"folder": name, "clip": clip, "score": score, "added": time.time()})
+        save_state(state)
+
+
+def posts_today_and_last() -> tuple[int, float]:
+    """(posts made today, time of the latest post) from the posting history - manual posts count too."""
+    from datetime import datetime
+    try:
+        led = json.loads(store.STATE_DIR.joinpath("posted_all.json").read_text(encoding="utf-8"))
+    except Exception:
+        led = []
+    today = datetime.now().date()
+    times = []
+    for p in led:
+        try:
+            times.append(datetime.fromisoformat(p["at"]))
+        except Exception:
+            pass
+    return sum(t.date() == today for t in times), max((t.timestamp() for t in times), default=0.0)
+
+
+def autopost_tick() -> None:
+    """Called every minute: posts the best queued reel if the daily limit and spacing allow it."""
+    a = ap_state()
+    cfg = ap_cfg()
+    now = time.time()
+    # drop reels that waited too long or were posted another way meanwhile
+    a["queue"] = [x for x in a["queue"] if now - x["added"] < cfg["max_age_hours"] * 3600
+                  and not manual_done(str(store.OUT / x["folder"]), x["clip"])
+                  and not manual_done(str(store.REELS_META / x["folder"]), x["clip"])]
+    if not a["on"] or not a["queue"] or uploads["active"]:
+        return
+    today, last = posts_today_and_last()
+    if today >= cfg["per_day"] or now - last < cfg["gap_hours"] * 3600:
+        return
+    item = max(a["queue"], key=lambda x: (x["score"], -x["added"]))
+    a["queue"].remove(item)
+    save_state(state)
+    folder = store.ensure_folder(item["folder"], item["clip"])
+    send(f"🤖 Auto-posting a 🔥 reel (score {item['score']:.1f}) from {campaign_name(folder)}...")
+    start_thread(run_upload, folder, item["clip"], "post", None)
+
+
+def autopost_loop() -> None:
+    while True:
+        try:
+            autopost_tick()
+        except Exception:
+            log("autopost: " + traceback.format_exc().splitlines()[-1])
+        time.sleep(60)
+
+
+def autopost_status() -> None:
+    a, cfg = ap_state(), ap_cfg()
+    today, last = posts_today_and_last()
+    wait = max(0.0, last + cfg["gap_hours"] * 3600 - time.time())
+    nxt = ("now" if wait == 0 else f"in {int(wait // 3600)}h {int(wait % 3600 // 60)}m") \
+        if today < cfg["per_day"] else "tomorrow (daily limit reached)"
+    lines = [f"🤖 Auto-post is {'ON' if a['on'] else 'OFF'}",
+             f"Posts 🔥 reels only (score {cfg['min_score']:g}+, facecam layout), max {cfg['per_day']} a day, "
+             f"{cfg['gap_hours']:g} h apart.",
+             f"Posted today: {today}/{cfg['per_day']} · next possible post: {nxt}",
+             f"Waiting in the queue: {len(a['queue'])}"]
+    for x in sorted(a["queue"], key=lambda x: -x["score"])[:8]:
+        lines.append(f"  🔥 {x['score']:.1f} · {x['folder']} reel {x['clip']}")
+    btns = [[{"text": "⏸ Turn auto-post OFF" if a["on"] else "▶️ Turn auto-post ON", "callback_data": "a:toggle"}]]
+    if a["queue"]:
+        btns.append([{"text": "🗑 Empty the queue", "callback_data": "a:clear"}])
+    send("\n".join(lines), markup={"inline_keyboard": btns})
 
 
 def vod_info(url: str) -> dict:
@@ -511,6 +638,7 @@ def offer_manual_post(folder: str, clip: int, caption: str, tags: str, reply_to:
 
 
 def _run_upload(folder: str, clip: int, text: str, reply_to: int | None) -> None:
+    folder = store.ensure_folder(folder, clip)     # rebuild the batch if this is a fresh run (GitHub restart)
     caption, tags = parse_reply(text, suggested_caption(folder, clip))
     if len(caption) < 3:
         send("This reel has no caption yet - reply with: your caption | #hashtags", reply_to)
@@ -599,7 +727,11 @@ def handle(msg: dict) -> None:
         return
 
     text = {BTN_STATUS: "/status", BTN_CANCEL: "/cancel", BTN_HOWTO: "/howto", BTN_HELP: "/help",
-            BTN_CAMPAIGNS: "/campaigns", BTN_NEWCAMP: "/newcampaign", BTN_RESUME: "/resume"}.get(text, text)
+            BTN_CAMPAIGNS: "/campaigns", BTN_NEWCAMP: "/newcampaign", BTN_RESUME: "/resume",
+            BTN_AUTOPOST: "/autopost"}.get(text, text)
+    if text == "/autopost":
+        autopost_status()
+        return
 
     # new-campaign wizard: while it's open, plain text answers its questions
     if wiz["step"] and not text.startswith("/"):
@@ -643,7 +775,7 @@ def handle(msg: dict) -> None:
             return
         job["cancelled"] = True
         if job["proc"] is not True:
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(job["proc"].pid)], capture_output=True)
+            kill_tree(job["proc"])
         send("Stopping...")
         return
 
@@ -885,7 +1017,7 @@ def handle_button(cq: dict) -> None:
         sys.path.insert(0, str(ROOT))
         import publish
         from datetime import datetime
-        folder = Path(reel["folder"])
+        folder = Path(store.ensure_folder(reel["folder"]))
         pf = folder / "posted.json"
         posted = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else {}
         if f"clip_{reel['clip']:02d}" not in posted:
@@ -893,6 +1025,18 @@ def handle_button(cq: dict) -> None:
             pf.write_text(json.dumps(posted, indent=2), encoding="utf-8")
             publish.record_in_ledger(folder, reel["clip"], "posted by hand")
         send(f"👍 Reel {reel['clip']} marked as posted - it won't be posted again.")
+        return
+    if action == "a":      # auto-post menu
+        tg("answerCallbackQuery", callback_query_id=cq["id"])
+        a = ap_state()
+        if key == "toggle":
+            a["on"] = not a["on"]
+            send(f"🤖 Auto-post is now {'ON' if a['on'] else 'OFF'}.")
+        elif key == "clear":
+            a["queue"] = []
+            send("🗑 Auto-post queue emptied. The reels are still in this chat to post by hand.")
+        save_state(state)
+        store.persist("Auto-post settings")
         return
     if action in ("r", "f"):
         prog = state.get("progress", {}).get(key)
@@ -920,6 +1064,7 @@ def handle_button(cq: dict) -> None:
         return
     if action == "p":
         tg("answerCallbackQuery", callback_query_id=cq["id"])
+        reel["folder"] = store.ensure_folder(reel["folder"])   # after a restart: rebuild from state/
         cap = suggested_caption(reel["folder"], reel["clip"]) or "(no caption)"
         camp = folder_campaign(reel["folder"])
         tags = " ".join(camp.get("required_hashtags", []))
@@ -951,17 +1096,55 @@ def main() -> None:
     tg("deleteWebhook")
     setup_menu()
     log(f"bot @{me['username']} running - only user {OWNER} is answered. Ctrl+C to stop.")
-    send("🟢 Bot is online. Paste a YouTube link, or use the buttons below.", markup=KEYBOARD)
-    offer_resume(only_if_any=True)   # a stream that was stopped half-way? offer to continue it
+    on_github = bool(os.environ.get("GITHUB_ACTIONS"))
+    if on_github:   # a fresh GitHub computer every ~6 h: say so quietly, no buzz
+        tg("sendMessage", chat_id=OWNER, text="🟢 Bot running on GitHub.", disable_notification="true",
+           reply_markup=json.dumps(KEYBOARD))
+    else:
+        send("🟢 Bot is online. Paste a YouTube link, or use the buttons below.", markup=KEYBOARD)
+    if state.pop("auto_resume", False) and unfinished():
+        vid, prog = unfinished()[0]
+        tg("sendMessage", chat_id=OWNER, disable_notification="true",
+           text=f"▶️ Continuing \"{prog['title']}\" on the new GitHub run "
+                f"({len(prog['done'])} of {len(prog['hours'])} hours done).")
+        job.update(proc=True, what="starting", started=time.time(), line="", cancelled=False)
+        start_thread(run_full_job, prog["url"], prog["per_hour"])
+    else:
+        offer_resume(only_if_any=True)   # a stream that was stopped half-way? offer to continue it
+    threading.Thread(target=autopost_loop, daemon=True).start()
+    start_thread(lambda: log(f"cleanup: removed {store.cleanup()} old reels"))
+
     def code_mtime() -> float:   # bot.py and the modules it loads (facecam, campaigns, campaign_wizard, ...)
         return max(p.stat().st_mtime for p in ROOT.glob("*.py"))
     started_mtime = code_mtime()
+    started = time.time()
+    max_min = float(os.environ.get("BOT_MAX_MINUTES", "0") or 0)   # GitHub: stop before the 6 h job limit
+    last_persist = time.time()
     while True:
+        idle = not job["proc"] and uploads["active"] == 0
         # code updated? restart (run_bot.bat starts it again) - but only when nothing is running
-        if code_mtime() != started_mtime and not job["proc"] and uploads["active"] == 0:
+        if not on_github and code_mtime() != started_mtime and idle:
             log("code changed - restarting to load the new version")
             send("🔄 Updating to the new version...")
             sys.exit(0)
+        # GitHub: hand over to the next run near the time limit (a half-done stream continues via Resume)
+        if max_min and time.time() - started > max_min * 60:
+            overdue = time.time() - started > (max_min + 20) * 60
+            if idle or overdue:
+                if not idle and job["proc"] not in (None, True):
+                    job["cancelled"] = True
+                    kill_tree(job["proc"])
+                    time.sleep(5)
+                if not idle or unfinished():
+                    state["auto_resume"] = True       # the next run continues the stream by itself
+                save_state(state)
+                store.persist("Bot state (handing over to the next run)")
+                log("time limit reached - exiting so the next GitHub run takes over")
+                sys.exit(0)
+        if on_github and time.time() - last_persist > 600:
+            save_state(state)
+            store.persist("Bot state")
+            last_persist = time.time()
         try:
             r = requests.get(f"{API}/getUpdates", params={"timeout": 50, "offset": state.get("offset", 0)},
                              timeout=65).json()

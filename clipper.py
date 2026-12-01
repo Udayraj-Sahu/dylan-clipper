@@ -35,6 +35,10 @@ os.environ.setdefault("HF_HOME", str(ROOT / "models"))
 
 # A JS runtime lets yt-dlp solve YouTube's speed challenge; without one YouTube throttles to ~8 KB/s.
 YDL_BASE = {"quiet": True, "no_warnings": True, "js_runtimes": {"deno": {}, "node": {}}}
+# YouTube often blocks datacenter computers (GitHub) with "confirm you're not a bot": a cookies.txt from a
+# spare, signed-in Google account gets past that. On GitHub it's written from the YT_COOKIES secret.
+if (ROOT / "cookies.txt").exists():
+    YDL_BASE["cookiefile"] = str(ROOT / "cookies.txt")
 VIDEO_FMT = "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/b"
 
 HYPE = re.compile(

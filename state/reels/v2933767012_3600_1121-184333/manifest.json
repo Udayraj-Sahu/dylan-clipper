@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 3931.0,
+    "end": 3971.0,
+    "score": 3.63,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "\"Dude. Oh, cool. Makes sense.\" \ud83d\ude02\n\nLacy stream clip",
+    "transcript": "So, Lucia, what happened to your boyfriend? Wait, her car's kind of fired, dude. Oh, cool. Makes sense. No follow -up questions here. You think we're friends now? Okay, look. Maybe it's the weed, but I'm seeing, like, this image... of me and you being a team or something. Can we... Can we scissor? Strong about that. I think we should go with it. Do you want to scissor each other?",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  },
+  {
+    "name": "clip_02",
+    "start": 6460.0,
+    "end": 6500.0,
+    "score": 4.02,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "\"Phone says no tracker on this one.\"\n\nLacy stream clip",
+    "transcript": "Phone says no tracker on this one. Yep. This is my bread and butter right here So chat is chapter two basically like learning the backstory of Lucia Says this one's got a tracker on it. Yep. That's mom. So if you think",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  }
+]

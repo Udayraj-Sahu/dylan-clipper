@@ -1,0 +1,46 @@
+name: Download test (YouTube / Twitch)
+
+# Checks whether this GitHub computer can download from a stream link (YouTube often blocks datacenters).
+# Actions -> "Download test" -> Run workflow -> paste a link.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Stream / VOD link to test"
+        required: true
+      at:
+        description: "Where to grab 20 seconds (h:mm:ss)"
+        default: "0:30:00"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q "yt-dlp[default]" && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Cookies (only if the YT_COOKIES secret is set)
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: if [ -n "$YT_COOKIES" ]; then printf '%s\n' "$YT_COOKIES" > cookies.txt; echo "using cookies"; else echo "no cookies"; fi
+      - name: Download 20 seconds
+        env:
+          URL: ${{ inputs.url }}
+          AT: ${{ inputs.at }}
+        run: |
+          COOKIES=""; [ -f cookies.txt ] && COOKIES="--cookies cookies.txt"
+          python - <<'EOF'
+          import os, sys, time
+          s = [float(x) for x in os.environ["AT"].split(":")]
+          t = 0
+          for x in s: t = t * 60 + x
+          open("range.txt", "w").write(f"*{int(t)}-{int(t) + 20}")
+          EOF
+          time yt-dlp $COOKIES --js-runtimes node -f "bv*[height<=1080]+ba/b" --download-sections "$(cat range.txt)" \
+            -o 'test.%(ext)s' "$URL" && ls -la test.* && echo "DOWNLOAD OK"

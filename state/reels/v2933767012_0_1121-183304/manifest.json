@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 154.0,
+    "end": 194.0,
+    "score": 5.14,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "Lacy stream clip",
+    "transcript": "",
+    "peak_in_clip": 27.0,
+    "layout": "fit"
+  },
+  {
+    "name": "clip_02",
+    "start": 3024.0,
+    "end": 3064.0,
+    "score": 4.1,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "\"How am I supposed...\" \ud83d\ude02\n\nLacy stream clip",
+    "transcript": "Kill the cat stole two cars and shot a guy in the head Maybe stop stealing vehicles. Oh, well, maybe they should fucking give me a vehicle then how am I supposed to get around the city son? Can I please find a clothes?",
+    "peak_in_clip": 27.0,
+    "layout": "fit"
+  }
+]

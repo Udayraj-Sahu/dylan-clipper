@@ -24,5 +24,14 @@
     "max_words": 3,
     "uppercase": true
   },
-  "caption_line": "Dylan Page's GTA 6 marathon"
+  "caption_line": "Dylan Page's GTA 6 marathon",
+  "github_repo": "Udayraj-Sahu/dylan-clipper",
+  "autopost": {
+    "enabled": true,
+    "min_score": 4.0,
+    "facecam_only": true,
+    "per_day": 4,
+    "gap_hours": 3,
+    "max_age_hours": 48
+  }
 }

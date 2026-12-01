@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 12203.0,
+    "end": 12243.0,
+    "score": 6.53,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "\"Wait is this it?\" \ud83d\ude02\n\nLacy stream clip",
+    "transcript": "1500 that's not even bad wait is this it? Oh, this is it",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  },
+  {
+    "name": "clip_02",
+    "start": 12407.0,
+    "end": 12447.0,
+    "score": 4.81,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "\"Wait, he delivered my car to me?\" \ud83d\ude02\n\nLacy stream clip",
+    "transcript": "Wait, he delivered my car to me? How the fuck did he do that? Okay, let me call Dunk. Dunk, please, Brian, I need a m -",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  }
+]

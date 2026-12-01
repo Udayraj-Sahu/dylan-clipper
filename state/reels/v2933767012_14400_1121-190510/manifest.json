@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 16907.0,
+    "end": 16947.0,
+    "score": 4.11,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "Lacy stream clip",
+    "transcript": "Like to imagine like getting your girlfriend and just robbing stores the whole day Getting like the adrenaline together and then you go home and take all the adrenaline out and just have rough rough sex",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  },
+  {
+    "name": "clip_02",
+    "start": 17444.0,
+    "end": 17484.0,
+    "score": 4.44,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "\"Something else comes up.\"\n\nLacy stream clip",
+    "transcript": "Bowling Alley pawn shop or mud club Alright, let's get out of here cool pawn shop. Let's do it. Something else comes up. We'll do that instead. Let's just roll",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  }
+]

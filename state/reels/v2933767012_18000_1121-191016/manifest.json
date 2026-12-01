@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 19408.0,
+    "end": 19448.0,
+    "score": 3.24,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "\"Dude. Ready, watch this backflip check.\" \ud83d\ude02\n\nLacy stream clip",
+    "transcript": "Backflip! I'm actually just a crumb dude. Ready, watch this backflip check. Ready, get ready. Almost, almost.",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  },
+  {
+    "name": "clip_02",
+    "start": 19964.0,
+    "end": 20004.0,
+    "score": 3.86,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "Lacy stream clip",
+    "transcript": "Forest I'm driving through the alligator rain forest Are you putting stairs",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  }
+]

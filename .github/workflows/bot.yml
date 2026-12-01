@@ -1,0 +1,80 @@
+name: Clip bot (24/7)
+
+# Runs the Telegram bot on a GitHub computer. Each run lasts ~5.5 h (GitHub's limit is 6 h), saves the bot's
+# memory (state/) to the repo, and starts the next run - so the bot is always on and your laptop can be off.
+# The schedule only restarts the loop if it ever breaks; the concurrency group keeps exactly one bot running.
+# To stop the bot: Actions -> "Clip bot (24/7)" -> cancel the running run (a cancelled run doesn't restart).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 */3 * * *"
+
+permissions:
+  contents: write     # save state/ and keep reel videos in the "media" release
+  actions: write      # start the next run
+
+concurrency:
+  group: clip-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg, fonts and Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation > /dev/null
+          pip install -q -r requirements.txt
+
+      - name: Reuse the Whisper subtitle model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: whisper-small-v1
+
+      - name: Write the secrets for the bot
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_OWNER_ID: ${{ secrets.TG_OWNER_ID }}
+          IG_API: ${{ secrets.IG_API }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          umask 077
+          printf 'TG_BOT_TOKEN=%s\nTG_OWNER_ID=%s\nIG_API=%s\nIG_USER_ID=%s\nIG_ACCESS_TOKEN=%s\n' \
+            "$TG_BOT_TOKEN" "$TG_OWNER_ID" "$IG_API" "$IG_USER_ID" "$IG_ACCESS_TOKEN" > .env
+          if [ -n "$YT_COOKIES" ]; then printf '%s\n' "$YT_COOKIES" > cookies.txt; fi
+          mkdir -p .tmp work output
+
+      - name: Run the bot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOT_MAX_MINUTES: "320"
+        run: python -u bot.py
+
+      - name: Save the bot's memory
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -c "import store; store.persist('Bot state (end of run)')"
+
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            gh workflow run bot.yml -R "${{ github.repository }}" --ref main && exit 0
+            sleep 20
+          done
+          exit 1

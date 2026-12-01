@@ -1,0 +1,26 @@
+[
+  {
+    "name": "clip_01",
+    "start": 6292.0,
+    "end": 6332.0,
+    "score": 4.06,
+    "video": "clip_01.mp4",
+    "thumb": "clip_01.jpg",
+    "caption": "\"What another Rick one?\" \ud83d\ude02\n\nbendadonnn stream clip",
+    "transcript": "Trigger trigger left right trigger right trigger left trigger scratch to your circle, sir Here's what another Rick one? Huh, huh, 20 No, I ain't no hold on go use bathroom Who the fuck put every death equal a dad Bryce? Where's Bryce?",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  },
+  {
+    "name": "clip_02",
+    "start": 6676.0,
+    "end": 6716.0,
+    "score": 4.15,
+    "video": "clip_02.mp4",
+    "thumb": "clip_02.jpg",
+    "caption": "\"It ain't on normal.\"\n\nbendadonnn stream clip",
+    "transcript": "No, we don't speak shit all that shit is inverted or something. It ain't on normal. It ain't a normal shit My shit don't work. No, you bought I told you about buying my shit Over there in Miami guards. Where did you buy this call do that? I mean? But I'm saying is this the part",
+    "peak_in_clip": 27.0,
+    "layout": "split"
+  }
+]

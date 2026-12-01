@@ -86,7 +86,7 @@ def check_video(mp4: Path) -> tuple[float, list[str]]:
     return dur, problems
 
 
-LEDGER = ROOT / "work" / "posted_all.json"   # every post, across all batches - stops re-posting a moment
+LEDGER = ROOT / "state" / "posted_all.json"   # every post, across all batches - stops re-posting a moment
 
 
 def load_ledger() -> list:
@@ -188,18 +188,25 @@ def api(method: str, path: str, token: str, **params) -> dict:
     return data
 
 
-def post_reel(mp4: Path, caption: str, thumb_ms: int, env: dict) -> str:
+def post_reel(mp4: Path, caption: str, thumb_ms: int, env: dict, video_url: str | None = None) -> str:
+    """With video_url Instagram fetches the reel from that public link (reliable - what abapcodevault uses);
+    without it the file is uploaded directly (Instagram has been refusing those for this account)."""
     uid, token = env["IG_USER_ID"], env["IG_ACCESS_TOKEN"]
-    # 1. create a resumable REELS container
-    c = api("POST", f"{uid}/media", token, media_type="REELS", upload_type="resumable",
-            caption=caption, share_to_feed="true", thumb_offset=str(thumb_ms))
-    cid, uri = c["id"], c["uri"]
-    # 2. upload the file bytes
-    data = mp4.read_bytes()
-    r = requests.post(uri, data=data, timeout=600, headers={
-        "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(len(data))})
-    if r.status_code != 200:
-        raise SystemExit(f"upload failed: {r.status_code} {r.text[:300]}")
+    if video_url:
+        c = api("POST", f"{uid}/media", token, media_type="REELS", video_url=video_url,
+                caption=caption, share_to_feed="true", thumb_offset=str(thumb_ms))
+        cid = c["id"]
+    else:
+        # 1. create a resumable REELS container
+        c = api("POST", f"{uid}/media", token, media_type="REELS", upload_type="resumable",
+                caption=caption, share_to_feed="true", thumb_offset=str(thumb_ms))
+        cid, uri = c["id"], c["uri"]
+        # 2. upload the file bytes
+        data = mp4.read_bytes()
+        r = requests.post(uri, data=data, timeout=600, headers={
+            "Authorization": f"OAuth {token}", "offset": "0", "file_size": str(len(data))})
+        if r.status_code != 200:
+            raise SystemExit(f"upload failed: {r.status_code} {r.text[:300]}")
     # 3. wait for Instagram to process the video
     for _ in range(60):
         s = api("GET", cid, token, fields="status_code,status")
@@ -266,10 +273,22 @@ def main() -> None:
         global API
         API = "https://graph.instagram.com/v22.0"
     print("uploading ...")
-    url = post_reel(mp4, caption, thumb_offset_ms(folder, a.clip), env)
+    import store
+    thumb = thumb_offset_ms(folder, a.clip)
+    link = store.put_video(str(folder), a.clip)      # public link via the GitHub release (None on a laptop)
+    try:
+        url = post_reel(mp4, caption, thumb, env, video_url=link) if link else post_reel(mp4, caption, thumb, env)
+    except SystemExit as e:
+        if not link:
+            raise
+        print(f"posting by link failed ({e}) - trying a direct upload")
+        url = post_reel(mp4, caption, thumb, env)
     posted[key] = {"url": url, "at": datetime.now().isoformat(timespec="seconds"), "caption": caption}
     posted_file.write_text(json.dumps(posted, indent=2), encoding="utf-8")
     record_in_ledger(folder, a.clip, url)
+    store.save_meta(str(folder))
+    if link:
+        store.delete_video(str(folder), a.clip)       # posted - the public copy isn't needed any more
     print(f"posted -> {url}")
 
 
