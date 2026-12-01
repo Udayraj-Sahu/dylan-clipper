@@ -1,5 +1,5 @@
 {
- "offset": 54668171,
+ "offset": 54668181,
  "reels": {
   "16": {
    "folder": "akHGlswhaYI_0",
@@ -183,7 +183,7 @@
   }
  },
  "last_folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
- "seq": 40,
+ "seq": 44,
  "btn": {
   "1": {
    "folder": "akHGlswhaYI_0",
@@ -344,6 +344,22 @@
   "40": {
    "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
    "clip": 2
+  },
+  "41": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
+  },
+  "42": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
+  },
+  "43": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
+  },
+  "44": {
+   "folder": "/home/runner/work/dylan-clipper/dylan-clipper/output/lz4PNH9wUJk_3600_1201-151901",
+   "clip": 1
   }
  },
  "progress": {},
