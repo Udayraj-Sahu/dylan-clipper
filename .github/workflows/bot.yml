@@ -40,8 +40,22 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-liberation > /dev/null
           pip install -q -r requirements.txt
 
+      # The subtitle model (~500 MB) is cached right after the first download, not at the end of the run
+      # (runs that get cancelled never reach the end, so a normal cache step never saved it).
       - name: Reuse the Whisper subtitle model
-        uses: actions/cache@v4
+        id: whisper
+        uses: actions/cache/restore@v4
+        with:
+          path: models
+          key: whisper-small-v1
+
+      - name: Download the Whisper subtitle model (first time only)
+        if: steps.whisper.outputs.cache-hit != 'true'
+        run: HF_HOME=models python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
+
+      - name: Save the Whisper subtitle model
+        if: steps.whisper.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
           path: models
           key: whisper-small-v1

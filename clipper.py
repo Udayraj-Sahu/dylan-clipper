@@ -32,6 +32,9 @@ WORK = ROOT / "work"
 OUT = ROOT / "output"
 # keep the Whisper model next to the script (C: is nearly full on this PC)
 os.environ.setdefault("HF_HOME", str(ROOT / "models"))
+# once the model is downloaded, don't ask Hugging Face again (no "unauthenticated requests" warning)
+if any((ROOT / "models").glob("hub/models--Systran--faster-whisper-*")):
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 # A JS runtime lets yt-dlp solve YouTube's speed challenge; without one YouTube throttles to ~8 KB/s.
 YDL_BASE = {"quiet": True, "no_warnings": True, "js_runtimes": {"deno": {}, "node": {}}}
@@ -352,11 +355,14 @@ def transcribe(wav: Path, model_name: str) -> list[dict]:
         audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
 
     if _whisper is None:
-        try:
-            _whisper = load("cuda")
-            list(_whisper.transcribe(audio[:16000], language="en")[0])  # forces CUDA libs to load
-        except Exception as e:
-            log(f"CUDA whisper unavailable ({type(e).__name__}), using CPU")
+        # only try the graphics card if the computer has an NVIDIA one (GitHub's computers don't)
+        if shutil.which("nvidia-smi"):
+            try:
+                _whisper = load("cuda")
+                list(_whisper.transcribe(audio[:16000], language="en")[0])  # forces CUDA libs to load
+            except Exception:
+                _whisper = None
+        if _whisper is None:
             _whisper = load("cpu")
     segs, _ = _whisper.transcribe(audio, language="en", word_timestamps=True, vad_filter=True)
     words = [{"start": w.start, "end": w.end, "word": w.word.strip()} for s in segs for w in (s.words or [])]
