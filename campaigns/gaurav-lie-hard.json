@@ -1,0 +1,25 @@
+{
+  "name": "Gaurav lie hard",
+  "channel_ids": [
+    "UCeP5_FL11TnvXuvrFvALJyA"
+  ],
+  "channel_name": "Gaurav Kapoor",
+  "footage_from": null,
+  "footage_to": null,
+  "required_hashtags": [
+    "#standup"
+  ],
+  "blocked_caption_words": [],
+  "caption_line": "Gaurav Kapoor stream clip",
+  "english_only": true,
+  "clip_seconds": 40,
+  "layout": {
+    "layout": "fit"
+  },
+  "reminders": [
+    "Gaurav Kapoor is the main focus the whole clip",
+    "Nothing misleading or out of context"
+  ],
+  "rules_text": "#standup comdey",
+  "created_from": "telegram wizard"
+}

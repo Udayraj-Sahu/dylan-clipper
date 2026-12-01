@@ -1,5 +1,5 @@
 {
- "offset": 54668112,
+ "offset": 54668120,
  "reels": {
   "16": {
    "folder": "akHGlswhaYI_0",
@@ -314,7 +314,25 @@
    "clip": 2
   }
  },
- "progress": {},
+ "progress": {
+  "lz4PNH9wUJk": {
+   "url": "https://youtu.be/lz4PNH9wUJk?si=XavZ9pghpCe_Me1c",
+   "title": "LIE HARD S3 - Ep03 ft @jimmy_oye @kushagrasrivastavaa @RajatSood @Rawhitsingh",
+   "per_hour": 2,
+   "campaign": "gaurav-lie-hard",
+   "hours": [
+    [
+     0.0,
+     3600.0
+    ],
+    [
+     3600.0,
+     5670.0
+    ]
+   ],
+   "done": []
+  }
+ },
  "autopost": {
   "on": true,
   "queue": []
