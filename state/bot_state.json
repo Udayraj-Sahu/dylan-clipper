@@ -1,5 +1,5 @@
 {
- "offset": 54668074,
+ "offset": 54668080,
  "reels": {
   "16": {
    "folder": "akHGlswhaYI_0",
@@ -424,13 +424,7 @@
  },
  "autopost": {
   "on": true,
-  "queue": [
-   {
-    "folder": "v2933767012_28800_1201-132232",
-    "clip": 2,
-    "score": 4.16,
-    "added": 1796131419.4573452
-   }
-  ]
- }
+  "queue": []
+ },
+ "off": true
 }
