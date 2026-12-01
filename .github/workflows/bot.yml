@@ -6,6 +6,11 @@ name: Clip bot (24/7)
 # To stop the bot: Actions -> "Clip bot (24/7)" -> cancel the running run (a cancelled run doesn't restart).
 on:
   workflow_dispatch:
+    inputs:
+      restart:
+        description: "Leave empty (only used when the bot restarts itself)"
+        required: false
+        default: ""
   schedule:
     - cron: "41 */3 * * *"
 
@@ -60,6 +65,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BOT_MAX_MINUTES: "320"
+          # started by hand (Run workflow) -> also switches a turned-off bot back on
+          FORCE_START: ${{ github.event_name == 'workflow_dispatch' && inputs.restart != 'auto' && '1' || '0' }}
         run: python -u bot.py
 
       - name: Save the bot's memory
@@ -73,8 +80,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -f .tmp/no_restart ]; then echo "Bot was turned off - not starting the next run."; exit 0; fi
           for i in 1 2 3 4 5 6; do
-            gh workflow run bot.yml -R "${{ github.repository }}" --ref main && exit 0
+            gh workflow run bot.yml -R "${{ github.repository }}" --ref main -f restart=auto && exit 0
             sleep 20
           done
           exit 1

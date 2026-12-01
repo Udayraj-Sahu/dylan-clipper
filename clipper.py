@@ -37,8 +37,33 @@ os.environ.setdefault("HF_HOME", str(ROOT / "models"))
 YDL_BASE = {"quiet": True, "no_warnings": True, "js_runtimes": {"deno": {}, "node": {}}}
 # YouTube often blocks datacenter computers (GitHub) with "confirm you're not a bot": a cookies.txt from a
 # spare, signed-in Google account gets past that. On GitHub it's written from the YT_COOKIES secret.
-if (ROOT / "cookies.txt").exists():
-    YDL_BASE["cookiefile"] = str(ROOT / "cookies.txt")
+COOKIES = ROOT / "cookies.txt"
+
+
+class ytdl:
+    """yt_dlp.YoutubeDL with the YouTube cookies when needed. yt-dlp writes the cookie file back after every
+    download, and many downloads run at once - so each one gets its own copy (a shared file got corrupted)."""
+
+    def __init__(self, opts: dict, source: str = ""):
+        self.opts, self.copy = dict(opts), None
+        if COOKIES.exists() and re.search(r"youtu\.?be", source or ""):
+            import uuid
+            self.copy = ROOT / ".tmp" / f"cookies_{uuid.uuid4().hex}.txt"
+            self.copy.parent.mkdir(exist_ok=True)
+            shutil.copyfile(COOKIES, self.copy)
+            self.opts["cookiefile"] = str(self.copy)
+
+    def __enter__(self):
+        import yt_dlp
+        self.ydl = yt_dlp.YoutubeDL(self.opts).__enter__()
+        return self.ydl
+
+    def __exit__(self, *exc):
+        try:
+            return self.ydl.__exit__(*exc)
+        finally:
+            if self.copy:
+                self.copy.unlink(missing_ok=True)
 VIDEO_FMT = "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/b"
 
 HYPE = re.compile(
@@ -99,7 +124,7 @@ def get_chat(source: str, info: dict, want: bool) -> Path | None:
             opts = {**YDL_BASE, "skip_download": True, "writesubtitles": True, "subtitleslangs": ["live_chat"],
                     "outtmpl": str(WORK / "%(id)s.%(ext)s")}
             try:
-                with yt_dlp.YoutubeDL(opts) as ydl:
+                with ytdl(opts, source) as ydl:
                     ydl.download([source])
             except Exception as e:  # chat replay can be disabled on a VOD
                 log(f"live chat unavailable ({type(e).__name__})")
@@ -133,7 +158,7 @@ def _download_range(source: str, fmt: str, a: float, b: float, stem: Path) -> Pa
         return done[0]
     opts = {**YDL_BASE, "format": fmt, "outtmpl": str(stem) + ".%(ext)s", "merge_output_format": "mp4",
             "download_ranges": download_range_func(None, [(a, b)])}
-    with yt_dlp.YoutubeDL(opts) as ydl:
+    with ytdl(opts, source) as ydl:
         ydl.download([source])
     done = finished()
     if not done:
@@ -172,7 +197,7 @@ def open_source(source: str, start: float | None, end: float | None, chat: bool,
 
     import yt_dlp
 
-    with yt_dlp.YoutubeDL({**YDL_BASE, "format": VIDEO_FMT}) as ydl:
+    with ytdl({**YDL_BASE, "format": VIDEO_FMT}, source) as ydl:
         info = ydl.extract_info(source, download=False)
     vid = info["id"]
     log(f"{info.get('title', vid)}  ({fmt_time(info.get('duration') or 0)})")

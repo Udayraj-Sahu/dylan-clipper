@@ -102,12 +102,15 @@ COMMANDS = [
     ("newcampaign", "Add a new campaign"),
     ("resume", "Continue a stopped stream"),
     ("autopost", "Auto-post status, queue, on/off"),
+    ("power", "Pause, start or turn off the bot"),
     ("help", "All commands"),
 ]
 BTN_STATUS, BTN_CANCEL, BTN_HOWTO, BTN_HELP = "📊 Status", "🛑 Cancel", "🔗 How to clip", "❓ Help"
 BTN_CAMPAIGNS, BTN_NEWCAMP, BTN_RESUME = "🎯 Campaigns", "➕ New campaign", "▶️ Resume"
 BTN_AUTOPOST = "🤖 Auto-post"
-KEYBOARD = {"keyboard": [[BTN_STATUS, BTN_CANCEL, BTN_RESUME], [BTN_AUTOPOST, BTN_CAMPAIGNS, BTN_NEWCAMP],
+BTN_POWER = "⏯ Bot on/off"
+KEYBOARD = {"keyboard": [[BTN_STATUS, BTN_CANCEL, BTN_RESUME], [BTN_AUTOPOST, BTN_POWER],
+                         [BTN_CAMPAIGNS, BTN_NEWCAMP],
                          [BTN_HOWTO, BTN_HELP]],
             "resize_keyboard": True, "is_persistent": True,
             "input_field_placeholder": "Paste a YouTube link..."}
@@ -343,6 +346,67 @@ def posts_today_and_last() -> tuple[int, float]:
     return sum(t.date() == today for t in times), max((t.timestamp() for t in times), default=0.0)
 
 
+START_URL = "https://github.com/{repo}/actions/workflows/bot.yml"
+shutdown = {"now": False}
+
+
+def power_menu() -> None:
+    paused = state.get("paused")
+    on_gh = bool(os.environ.get("GITHUB_ACTIONS"))
+    lines = [f"⏯ The bot is {'⏸ PAUSED' if paused else '🟢 WORKING'}" + (" (on GitHub)" if on_gh else " (on the laptop)"),
+             "",
+             "⏸ Pause: stays online but makes no reels and posts nothing (a running job stops; its progress is "
+             "kept for ▶️ Resume). Start again from here.",
+             "⏹ Turn off completely: shuts down and uses no GitHub time. Start again from the GitHub app: "
+             "Actions → Clip bot (24/7) → Run workflow."]
+    first = ({"text": "▶️ Start working", "callback_data": "o:start"} if paused
+             else {"text": "⏸ Pause", "callback_data": "o:pause"})
+    send("\n".join(lines), markup={"inline_keyboard": [[first], [{"text": "⏹ Turn off completely",
+                                                                  "callback_data": "o:off"}]]})
+
+
+def handle_power(action: str, cq: dict) -> None:
+    tg("answerCallbackQuery", callback_query_id=cq["id"])
+    msg_id = (cq.get("message") or {}).get("message_id")
+    if msg_id:
+        tg("editMessageReplyMarkup", chat_id=OWNER, message_id=msg_id, reply_markup=json.dumps({"inline_keyboard": []}))
+    if action == "pause":
+        state["paused"] = True
+        if job["proc"]:
+            job["cancelled"] = True
+            if job["proc"] is not True:
+                kill_tree(job["proc"])
+        save_state(state)
+        store.persist("Bot paused")
+        send("⏸ Paused. No new reels, no auto-posting. Tap ⏯ Bot on/off → ▶️ Start working to continue.",
+             markup=KEYBOARD)
+    elif action == "start":
+        state["paused"] = False
+        save_state(state)
+        store.persist("Bot started")
+        send("▶️ Working again. Send a link, or tap ▶️ Resume for a stream that was stopped.", markup=KEYBOARD)
+        offer_resume(only_if_any=True)
+    elif action == "off":
+        send("Turn the bot off completely? It stops now and doesn't restart by itself.",
+             markup={"inline_keyboard": [[{"text": "⏹ Yes, turn off", "callback_data": "o:offyes"},
+                                          {"text": "Cancel", "callback_data": "o:keep"}]]})
+    elif action == "offyes":
+        if job["proc"]:
+            job["cancelled"] = True
+            if job["proc"] is not True:
+                kill_tree(job["proc"])
+        state["off"] = True
+        save_state(state)
+        store.persist("Bot turned off")
+        repo = store.repo() or "your repo"
+        send(f"⏹ Turning off. To start it again: GitHub app → {repo} → Actions → \"Clip bot (24/7)\" → "
+             f"Run workflow, or open {START_URL.format(repo=repo)} and tap Run workflow.\n"
+             f"Unfinished streams and the auto-post queue are kept.")
+        shutdown["now"] = True
+    elif action == "keep":
+        send("OK, the bot stays on.")
+
+
 def autopost_tick() -> None:
     """Called every minute: posts the best queued reel if the daily limit and spacing allow it."""
     a = ap_state()
@@ -352,7 +416,7 @@ def autopost_tick() -> None:
     a["queue"] = [x for x in a["queue"] if now - x["added"] < cfg["max_age_hours"] * 3600
                   and not manual_done(str(store.OUT / x["folder"]), x["clip"])
                   and not manual_done(str(store.REELS_META / x["folder"]), x["clip"])]
-    if not a["on"] or not a["queue"] or uploads["active"]:
+    if not a["on"] or not a["queue"] or uploads["active"] or state.get("paused"):
         return
     today, last = posts_today_and_last()
     if today >= cfg["per_day"] or now - last < cfg["gap_hours"] * 3600:
@@ -396,7 +460,7 @@ def autopost_status() -> None:
 def vod_info(url: str) -> dict:
     import yt_dlp
     import clipper
-    with yt_dlp.YoutubeDL({**clipper.YDL_BASE, "skip_download": True}) as ydl:
+    with clipper.ytdl({**clipper.YDL_BASE, "skip_download": True}, url) as ydl:
         return ydl.extract_info(url, download=False)
 
 
@@ -728,7 +792,10 @@ def handle(msg: dict) -> None:
 
     text = {BTN_STATUS: "/status", BTN_CANCEL: "/cancel", BTN_HOWTO: "/howto", BTN_HELP: "/help",
             BTN_CAMPAIGNS: "/campaigns", BTN_NEWCAMP: "/newcampaign", BTN_RESUME: "/resume",
-            BTN_AUTOPOST: "/autopost"}.get(text, text)
+            BTN_AUTOPOST: "/autopost", BTN_POWER: "/power"}.get(text, text)
+    if text == "/power":
+        power_menu()
+        return
     if text == "/autopost":
         autopost_status()
         return
@@ -794,6 +861,10 @@ def handle(msg: dict) -> None:
         return
 
     u = URL_RE.search(text)
+    if u and state.get("paused"):
+        send("⏸ The bot is paused, so I'm not making reels. Tap ⏯ Bot on/off → ▶️ Start working, "
+             "then send the link again.", markup=KEYBOARD)
+        return
     if u:
         if job["proc"]:
             send(f"I'm still busy ({job['what']}). Send it again when I'm done, or /cancel.")
@@ -1026,6 +1097,9 @@ def handle_button(cq: dict) -> None:
             publish.record_in_ledger(folder, reel["clip"], "posted by hand")
         send(f"👍 Reel {reel['clip']} marked as posted - it won't be posted again.")
         return
+    if action == "o":      # bot on/off menu
+        handle_power(key, cq)
+        return
     if action == "a":      # auto-post menu
         tg("answerCallbackQuery", callback_query_id=cq["id"])
         a = ap_state()
@@ -1097,6 +1171,17 @@ def main() -> None:
     setup_menu()
     log(f"bot @{me['username']} running - only user {OWNER} is answered. Ctrl+C to stop.")
     on_github = bool(os.environ.get("GITHUB_ACTIONS"))
+    no_restart = ROOT / ".tmp" / "no_restart"      # tells the workflow not to start the next run
+    if state.get("off"):
+        if os.environ.get("FORCE_START") == "1" or not on_github:   # started by hand -> on again
+            state["off"] = False
+            save_state(state)
+            store.persist("Bot turned on")
+            send("🟢 The bot is ON again.", markup=KEYBOARD)
+        else:                                                        # a scheduled restart while turned off
+            log("bot is turned off - not starting (start it by hand: Actions -> Run workflow)")
+            no_restart.touch()
+            sys.exit(0)
     if on_github:   # a fresh GitHub computer every ~6 h: say so quietly, no buzz
         tg("sendMessage", chat_id=OWNER, text="🟢 Bot running on GitHub.", disable_notification="true",
            reply_markup=json.dumps(KEYBOARD))
@@ -1176,6 +1261,12 @@ def main() -> None:
             except Exception:
                 log(traceback.format_exc())
                 send("❌ " + traceback.format_exc().splitlines()[-1])
+        if shutdown["now"]:            # "⏹ Turn off completely" was confirmed
+            save_state(state)
+            store.persist("Bot turned off")
+            no_restart.touch()
+            log("turned off from Telegram")
+            sys.exit(0)
 
 
 if __name__ == "__main__":
