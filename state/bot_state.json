@@ -409,5 +409,9 @@
     8
    ]
   }
+ },
+ "autopost": {
+  "on": true,
+  "queue": []
  }
 }
