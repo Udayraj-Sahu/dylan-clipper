@@ -82,11 +82,9 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
     dt = 1.0 / (FPS * SUB)
     frames, events = [], []      # events: (t, kind, ball index, extra)
     t, f = 0.0, 0
-    cooldown = {}
     winner_t = None
     while True:
         boost = 1.0 + max(0.0, t - 55.0) * 0.012          # slowly speeds up late games
-        cut_this_frame = {k for k, v in cooldown.items() if v > f}   # ~8 cuts/s per attacker/victim pair
         for _ in range(SUB):
             live = [b for b in balls if b.alive]
             for b in live:
@@ -114,20 +112,19 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
                         ov = 2 * BALL_R - dist
                         a.p -= n * ov / 2
                         c.p += n * ov / 2
-            for b in live:                                   # cutting enemy strings
+            # a string vanishes the instant any other ball touches it, whether that ball
+            # runs into it or the string's own ball sweeps it onto them
+            for b in live:
                 for o in live:
-                    if o is b or not o.anchors or (b.i, o.i) in cut_this_frame:
+                    if o is b or not o.anchors:
                         continue
                     ang = np.array(o.anchors)
                     a = np.stack([CX + np.cos(ang) * R, CY + np.sin(ang) * R], 1)
                     d, tt = seg_dist(b.p, a, o.p)
-                    hit = (d < BALL_R * 0.9) & (tt < 0.93)
+                    hit = (d < BALL_R) & (tt < 0.97)
                     if hit.any():
-                        j = int(np.argmin(np.where(hit, d, 1e9)))
-                        o.anchors.pop(j)
-                        cut_this_frame.add((b.i, o.i))
-                        cooldown[(b.i, o.i)] = f + 4
-                        events.append((t, "cut", b.i, 1))
+                        o.anchors = [q for q, h in zip(o.anchors, hit) if not h]
+                        events.append((t, "cut", b.i, int(hit.sum())))
                         if not o.anchors and o.alive:
                             o.alive, o.out_t = False, t
                             events.append((t, "out", o.i, b.i))
@@ -146,21 +143,21 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
             "winner": alive[0], "winner_t": winner_t, "duration": t}
 
 
-def find_game(seed, lo=40.0, hi=95.0):
+def find_game(seed, lo=35.0, hi=100.0):
     """Try seeds from `seed` until a game ends in a watchable time."""
     rng = random.Random(seed)
-    for k in range(400):
+    for k in range(1500):
         s = seed * 1000 + k
-        n = rng.choice([3, 4, 4, 5, 5, 6, 6, 6])
-        fan = rng.choice([40, 55, 70])
-        speed = rng.uniform(430, 560)
+        n = rng.choice([4, 5, 5, 6, 6, 6])
+        fan = rng.choice([60, 75, 90])
+        speed = rng.uniform(190, 260)
         g = simulate(s, n, fan, speed, max_s=hi + 4, record=False)
         if not g or not lo <= g["winner_t"] <= hi:
             continue
         outs = [e[0] for e in g["events"] if e[1] == "out"]
         gaps = np.diff([0.0] + outs)
-        # watchable: nobody dies in the first 8 s, no endless duel, knock-outs spread out
-        if outs[0] >= 8 and gaps.max() <= 30 and (len(outs) < 3 or gaps[1:-1].max(initial=0) >= 2):
+        # like the reference: quick early knock-outs are fine, then a long final duel
+        if outs[0] >= 1.5 and len(set(round(o, 1) for o in outs)) == len(outs):
             return simulate(s, n, fan, speed, max_s=hi + 4), dict(sim_seed=s, n=n, fan=fan, speed=speed)
     raise RuntimeError("no game found")
 
