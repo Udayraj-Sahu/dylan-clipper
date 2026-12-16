@@ -15,7 +15,7 @@ on:
         required: false
         default: ""
       dry_run:
-        description: "Render and commit, but do not post"
+        description: "Test: render one reel as a downloadable artifact, queue and post nothing"
         type: boolean
         default: false
 
@@ -44,8 +44,16 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2 >/dev/null
           pip install -q cairocffi numpy
           mkdir -p ~/.fonts && cp clipper/fonts/*.otf ~/.fonts/ && fc-cache -f >/dev/null
+      - name: Test render (nothing is queued or posted)
+        if: ${{ inputs.dry_run }}
+        run: python clipper/battle.py --seed $RANDOM --out out/test
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.dry_run }}
+        with:
+          name: test-reel
+          path: out/test
       - name: Render the next reel
-        if: ${{ github.event.schedule != '17 * * * *' && !inputs.only }}
+        if: ${{ github.event.schedule != '17 * * * *' && !inputs.only && !inputs.dry_run }}
         run: |
           python scripts/make_reel.py
           git config user.name "dylan-clipper-bot"
