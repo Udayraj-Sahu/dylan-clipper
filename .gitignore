@@ -1,11 +1,3 @@
-.venv/
-work/
-output/
-calibrate.png
-models/
-.tmp/
-.env
 __pycache__/
-*.pyc
 new_token.txt
-cookies.txt
+out/

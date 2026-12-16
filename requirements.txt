@@ -1,4 +1,0 @@
-﻿yt-dlp[default]
-faster-whisper
-numpy
-opencv-python-headless<5

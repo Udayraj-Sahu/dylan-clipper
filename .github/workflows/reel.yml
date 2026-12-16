@@ -1,0 +1,81 @@
+name: Make and post string-battle reel
+
+on:
+  schedule:
+    # Starts ~50 min before each slot (GitHub cron runs late), renders a fresh game,
+    # waits for the slot, then posts. Slots are set in SLOTS below (IST).
+    - cron: "40 6 * * *"     # 12:10 PM IST -> 1:00 PM reel
+    - cron: "10 13 * * *"    # 6:40 PM IST  -> 7:30 PM reel
+    # backup: posts anything overdue (never renders)
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Publish just this queue folder now (empty = render + post next slot)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Render and commit, but do not post"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clipper-publish
+  cancel-in-progress: false
+
+env:
+  SLOTS: "13:00,19:30"
+  CLIPPER_HANDLE: ${{ vars.CLIPPER_HANDLE || 'clip.pingpro' }}
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install renderer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2 >/dev/null
+          pip install -q cairocffi numpy
+          mkdir -p ~/.fonts && cp clipper/fonts/*.otf ~/.fonts/ && fc-cache -f >/dev/null
+      - name: Render the next reel
+        if: ${{ github.event.schedule != '17 * * * *' && !inputs.only }}
+        run: |
+          python scripts/make_reel.py
+          git config user.name "dylan-clipper-bot"
+          git config user.email "dylan-clipper-bot@users.noreply.github.com"
+          git add queue
+          git diff --cached --quiet || git commit -m "Queue new reel"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+      - name: Wait for the slot
+        if: ${{ !inputs.only && !inputs.dry_run }}
+        run: python scripts/wait_slot.py
+      - name: Publish due reels
+        if: ${{ !inputs.dry_run }}
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          git pull --ff-only || true
+          SHA=$(git rev-parse HEAD)
+          export MEDIA_BASE_URL="https://cdn.jsdelivr.net/gh/${{ github.repository }}@$SHA"
+          export MEDIA_FALLBACK_URLS="https://raw.githubusercontent.com/${{ github.repository }}/$SHA"
+          python scripts/publish.py
+      - name: Save published log
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain published.json)" ]; then
+            git config user.name "dylan-clipper-bot"
+            git config user.email "dylan-clipper-bot@users.noreply.github.com"
+            python scripts/prune_media.py
+            git add published.json queue
+            git commit -m "Log published reels"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+          fi
