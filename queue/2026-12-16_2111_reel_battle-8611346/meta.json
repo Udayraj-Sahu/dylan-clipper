@@ -1,0 +1,16 @@
+{
+  "sim_seed": 8611346002,
+  "n": 4,
+  "fan": 60,
+  "speed": 248.41193220879055,
+  "theme": "ink",
+  "hook": "Who wins this one?",
+  "winner": "BLUE",
+  "colors": [
+    "RED",
+    "BLUE",
+    "PURPLE",
+    "GOLD"
+  ],
+  "seconds": 52.5
+}
