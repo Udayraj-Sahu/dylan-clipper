@@ -1,0 +1,17 @@
+{
+  "sim_seed": 70471446001,
+  "n": 5,
+  "fan": 60,
+  "speed": 225.82915359113738,
+  "theme": "ember",
+  "hook": "Lock in your color",
+  "winner": "RED",
+  "colors": [
+    "GREEN",
+    "BLUE",
+    "RED",
+    "PURPLE",
+    "WHITE"
+  ],
+  "seconds": 47.0
+}
