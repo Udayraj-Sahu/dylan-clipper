@@ -13,7 +13,7 @@ knock-outs spread out (nobody dies in the first 8 s, no endless final duel).
 - `clipper/battle.py` – simulation, renderer (cairo → ffmpeg, 1080×1920, 30 fps) and sound (bounce notes, cut ticks, knock-out boom, win arpeggio)
 - `scripts/make_reel.py` – renders the next slot's reel into `queue/` with caption + post.json
 - `scripts/publish.py` – same Instagram publisher as abapcodevault (Graph API, media via jsDelivr)
-- `.github/workflows/reel.yml` – render → commit → wait for slot → post (13:00 and 19:30 IST)
+- `.github/workflows/reel.yml` – render → commit → wait for slot → post (9:00, 13:00 and 19:30 IST)
 - `.github/workflows/token.yml` – checks/refreshes the token on the 1st and 15th
 
 ## Setup (once)

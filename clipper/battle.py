@@ -24,6 +24,7 @@ SUB = 4                      # physics steps per frame
 CX, CY, R = W / 2, 930.0, 470.0
 BALL_R = 17.0
 SR = 44100
+APEX = 0.70                  # strings can only be cut on this share of their length (wall end first)
 
 THEMES = [
     # name, bg top, bg bottom, arena, ring
@@ -66,7 +67,7 @@ def seg_dist(p, a, b):
     return np.sqrt((d * d).sum(1)), t
 
 
-def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
+def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True, start=0.38, calm=0.0):
     rng = random.Random(seed)
     cols = rng.sample(COLORS, n_balls)
     base = rng.uniform(0, 2 * math.pi)
@@ -74,7 +75,7 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
     span = 2 * math.pi / n_balls
     for k, (name, rgb) in enumerate(cols):
         ang = base + k * span
-        pos = (CX + math.cos(ang) * R * 0.38, CY + math.sin(ang) * R * 0.38)
+        pos = (CX + math.cos(ang) * R * start, CY + math.sin(ang) * R * start)
         th = rng.uniform(0, 2 * math.pi)
         vel = (math.cos(th) * speed, math.sin(th) * speed)
         anchors = [ang - span * 0.42 + span * 0.84 * j / (fan - 1) for j in range(fan)]
@@ -84,7 +85,8 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
     t, f = 0.0, 0
     winner_t = None
     while True:
-        boost = 1.0 + max(0.0, t - 55.0) * 0.012          # slowly speeds up late games
+        # calm opening: balls start slow and build up to full speed by 25 s, then keep speeding up
+        boost = (1.0 - calm * max(0.0, 1 - t / 25.0)) + max(0.0, t - 55.0) * 0.012
         for _ in range(SUB):
             live = [b for b in balls if b.alive]
             for b in live:
@@ -121,7 +123,7 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
                     ang = np.array(o.anchors)
                     a = np.stack([CX + np.cos(ang) * R, CY + np.sin(ang) * R], 1)
                     d, tt = seg_dist(b.p, a, o.p)
-                    hit = (d < BALL_R) & (tt < 0.97)
+                    hit = (d < BALL_R) & (tt < APEX)
                     if hit.any():
                         o.anchors = [q for q, h in zip(o.anchors, hit) if not h]
                         events.append((t, "cut", b.i, int(hit.sum())))
@@ -143,22 +145,22 @@ def simulate(seed, n_balls, fan, speed, max_s=110.0, record=True):
             "winner": alive[0], "winner_t": winner_t, "duration": t}
 
 
-def find_game(seed, lo=35.0, hi=100.0):
-    """Try seeds from `seed` until a game ends in a watchable time."""
+def find_game(seed, lo=45.0, hi=100.0):
+    """Try seeds until a game builds suspense: nobody out before 9 s, knock-outs at
+    least 6 s apart, and the whole game 45-100 s."""
     rng = random.Random(seed)
-    for k in range(1500):
-        s = seed * 1000 + k
-        n = rng.choice([4, 5, 5, 6, 6, 6])
+    for k in range(4000):
+        s = seed * 10000 + k
+        n = rng.choice([3, 4, 4, 4, 5])
         fan = rng.choice([60, 75, 90])
-        speed = rng.uniform(190, 260)
-        g = simulate(s, n, fan, speed, max_s=hi + 4, record=False)
+        speed = rng.uniform(200, 240)
+        kw = dict(start=0.55, calm=0.6)
+        g = simulate(s, n, fan, speed, max_s=hi + 4, record=False, **kw)
         if not g or not lo <= g["winner_t"] <= hi:
             continue
         outs = [e[0] for e in g["events"] if e[1] == "out"]
-        gaps = np.diff([0.0] + outs)
-        # like the reference: quick early knock-outs are fine, then a long final duel
-        if outs[0] >= 1.5 and len(set(round(o, 1) for o in outs)) == len(outs):
-            return simulate(s, n, fan, speed, max_s=hi + 4), dict(sim_seed=s, n=n, fan=fan, speed=speed)
+        if outs[0] >= 9 and np.diff([0.0] + outs).min() >= 6:
+            return simulate(s, n, fan, speed, max_s=hi + 4, **kw), dict(sim_seed=s, n=n, fan=fan, speed=speed)
     raise RuntimeError("no game found")
 
 

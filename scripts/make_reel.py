@@ -19,7 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-SLOTS = [s.strip() for s in os.environ.get("SLOTS", "13:00,19:30").split(",") if s.strip()]
+SLOTS = [s.strip() for s in os.environ.get("SLOTS", "09:00,13:00,19:30").split(",") if s.strip()]
 LOOKAHEAD = 120
 
 TAGS = ("#satisfying #oddlysatisfying #physics #simulation #asmr #colorbattle "

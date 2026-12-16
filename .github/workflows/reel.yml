@@ -4,6 +4,7 @@ on:
   schedule:
     # Starts ~50 min before each slot (GitHub cron runs late), renders a fresh game,
     # waits for the slot, then posts. Slots are set in SLOTS below (IST).
+    - cron: "40 2 * * *"     # 8:10 AM IST  -> 9:00 AM reel
     - cron: "40 6 * * *"     # 12:10 PM IST -> 1:00 PM reel
     - cron: "10 13 * * *"    # 6:40 PM IST  -> 7:30 PM reel
     # backup: posts anything overdue (never renders)
@@ -27,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SLOTS: "13:00,19:30"
+  SLOTS: "09:00,13:00,19:30"
   CLIPPER_HANDLE: ${{ vars.CLIPPER_HANDLE || 'clip.pingpro' }}
 
 jobs:
