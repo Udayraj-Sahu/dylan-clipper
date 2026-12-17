@@ -1,0 +1,15 @@
+{
+  "sim_seed": 1748410140002,
+  "n": 3,
+  "fan": 75,
+  "speed": 224.33511760300675,
+  "theme": "plum",
+  "hook": "Who wins this one?",
+  "winner": "PURPLE",
+  "colors": [
+    "BLUE",
+    "RED",
+    "PURPLE"
+  ],
+  "seconds": 49.7
+}
