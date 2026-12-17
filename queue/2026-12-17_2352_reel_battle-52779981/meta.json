@@ -1,0 +1,15 @@
+{
+  "sim_seed": 527799810000,
+  "n": 3,
+  "fan": 90,
+  "speed": 237.05540154721484,
+  "theme": "navy",
+  "hook": "Lock in your color",
+  "winner": "GREEN",
+  "colors": [
+    "GREEN",
+    "GOLD",
+    "RED"
+  ],
+  "seconds": 62.8
+}
