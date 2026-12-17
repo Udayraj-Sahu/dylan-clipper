@@ -1,0 +1,15 @@
+{
+  "sim_seed": 1285357930002,
+  "n": 3,
+  "fan": 60,
+  "speed": 215.754917693906,
+  "theme": "ember",
+  "hook": "Last one standing wins",
+  "winner": "BLUE",
+  "colors": [
+    "BLUE",
+    "RED",
+    "WHITE"
+  ],
+  "seconds": 77.3
+}
