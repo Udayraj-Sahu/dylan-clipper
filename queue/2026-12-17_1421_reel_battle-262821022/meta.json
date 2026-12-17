@@ -1,0 +1,15 @@
+{
+  "sim_seed": 2628210220003,
+  "n": 3,
+  "fan": 90,
+  "speed": 226.73285012220936,
+  "theme": "plum",
+  "hook": "Pick a color before it ends",
+  "winner": "WHITE",
+  "colors": [
+    "WHITE",
+    "BLUE",
+    "RED"
+  ],
+  "seconds": 68.0
+}
