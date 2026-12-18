@@ -24,7 +24,7 @@ SUB = 4                      # physics steps per frame
 CX, CY, R = W / 2, 930.0, 470.0
 BALL_R = 17.0
 SR = 44100
-APEX = 0.70                  # strings can only be cut on this share of their length (wall end first)
+APEX = 0.985                 # a string can be cut anywhere along its length except right at its own ball
 
 THEMES = [
     # name, bg top, bg bottom, arena, ring
@@ -151,10 +151,10 @@ def find_game(seed, lo=45.0, hi=100.0):
     rng = random.Random(seed)
     for k in range(4000):
         s = seed * 10000 + k
-        n = rng.choice([3, 4, 4, 4, 5])
+        n = rng.choice([3, 3, 4, 4])
         fan = rng.choice([60, 75, 90])
-        speed = rng.uniform(200, 240)
-        kw = dict(start=0.55, calm=0.6)
+        speed = rng.uniform(160, 185)
+        kw = dict(start=0.6, calm=0.6)
         g = simulate(s, n, fan, speed, max_s=hi + 4, record=False, **kw)
         if not g or not lo <= g["winner_t"] <= hi:
             continue
