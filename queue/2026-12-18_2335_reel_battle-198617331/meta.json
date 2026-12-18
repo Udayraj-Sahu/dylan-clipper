@@ -1,0 +1,15 @@
+{
+  "sim_seed": 1986173310002,
+  "n": 3,
+  "fan": 90,
+  "speed": 163.28278899624084,
+  "theme": "ember",
+  "hook": "Who wins this one?",
+  "winner": "BLUE",
+  "colors": [
+    "RED",
+    "BLUE",
+    "PURPLE"
+  ],
+  "seconds": 57.0
+}
