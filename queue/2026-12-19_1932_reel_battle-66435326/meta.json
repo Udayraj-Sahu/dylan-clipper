@@ -1,0 +1,15 @@
+{
+  "sim_seed": 664353260038,
+  "n": 3,
+  "fan": 90,
+  "speed": 175.08645496953318,
+  "theme": "ink",
+  "hook": "Which color survives?",
+  "winner": "PURPLE",
+  "colors": [
+    "PURPLE",
+    "GREEN",
+    "BLUE"
+  ],
+  "seconds": 73.7
+}
