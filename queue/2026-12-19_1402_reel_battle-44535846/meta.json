@@ -1,0 +1,15 @@
+{
+  "sim_seed": 445358460010,
+  "n": 3,
+  "fan": 60,
+  "speed": 177.1035125300876,
+  "theme": "ink",
+  "hook": "Only one keeps its strings",
+  "winner": "BLUE",
+  "colors": [
+    "RED",
+    "PURPLE",
+    "BLUE"
+  ],
+  "seconds": 56.7
+}
