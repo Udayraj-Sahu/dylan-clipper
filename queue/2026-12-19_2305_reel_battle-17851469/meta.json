@@ -1,0 +1,16 @@
+{
+  "sim_seed": 178514690008,
+  "n": 4,
+  "fan": 75,
+  "speed": 172.35715912702918,
+  "theme": "forest",
+  "hook": "Last one standing wins",
+  "winner": "GOLD",
+  "colors": [
+    "BLUE",
+    "PURPLE",
+    "GOLD",
+    "RED"
+  ],
+  "seconds": 78.3
+}
