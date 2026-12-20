@@ -1,0 +1,15 @@
+{
+  "sim_seed": 1770653940002,
+  "n": 3,
+  "fan": 90,
+  "speed": 164.57152474812366,
+  "theme": "navy",
+  "hook": "Which color survives?",
+  "winner": "WHITE",
+  "colors": [
+    "BLUE",
+    "WHITE",
+    "GREEN"
+  ],
+  "seconds": 71.3
+}
